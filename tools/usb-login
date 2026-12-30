@@ -1,18 +1,24 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 set -eu
+[ -d /sys/kernel/config/usb_gadget ] || mount -t configfs configfs /sys/kernel/config 2>/dev/null || :
 cd /sys/kernel/config/usb_gadget
 mkdir -p s9login
 cd s9login
 [ -z "$(cat UDC)" ] || exit 0
 echo 0x1d6b > idVendor
 echo 0x0104 > idProduct
-echo 0x02 > bDeviceClass
+echo 0x0100 > bcdDevice
+echo 0x0200 > bcdUSB
+echo 0xEF > bDeviceClass
+echo 0x02 > bDeviceSubClass
+echo 0x01 > bDeviceProtocol
 mkdir -p strings/0x409 configs/c.1/strings/0x409 functions/acm.usb0
 echo s9linux-acm > strings/0x409/serialnumber
 echo Linux > strings/0x409/manufacturer
-echo S9-Linux > strings/0x409/product
-echo 'Authenticated serial login' > configs/c.1/strings/0x409/configuration
+echo "S9+ Linux" > strings/0x409/product
+echo "USB Serial Console" > configs/c.1/strings/0x409/configuration
+echo 500 > configs/c.1/MaxPower
 [ -L configs/c.1/acm.usb0 ] || ln -s "$PWD/functions/acm.usb0" configs/c.1/
 for u in /sys/class/udc/*; do
     [ -e "$u" ] || continue
