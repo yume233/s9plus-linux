@@ -1,48 +1,60 @@
-# S9+ Linux · SM-G9650
+# s9plus-linux
 
-[简体中文](README.zh-CN.md) · [Installer design](INSTALLER.md) · [Upstream kernel](https://github.com/denialwm/linux-perpetua/tree/bdc940b883a5bd2cdf11ffcbb0ca7bb5fea84801)
+[简体中文](README.zh-CN.md) · [Build guide](BUILD-RELEASE.md) · [USB installer](USB-INSTALL.md) · [Installer notes](INSTALLER.md) · [Device test log](TWRP-CHECK.md)
 
-**Developer preview · Kernel, private image builder and recovery tooling.** There is no public OS installer yet. Neither the GitHub source ZIP nor the checker installs Linux.
+Native Linux 7.4 port for the Snapdragon 845 Samsung Galaxy S9+ (**SM-G9650** / `star2qltechn`), plus the scripts I use to build a bootable Ubuntu 24.04 ARM64 + [Denial](https://github.com/denialwm/denial) Mobile image and flash it through TWRP.
 
-This community port boots Linux natively on the Snapdragon 845 Galaxy S9+ (`star2qltechn`). On one SM-G9650 Rev14, the reference system ran Ubuntu 24.04 ARM64 with [Denial](https://github.com/denialwm/denial) Mobile 0.7.12. The kernel ran on the phone itself. Android apps ran separately inside Droidloom.
+This repo only contains source code, kernel patches, DTS/codec files, audio UCM rules, and build/recovery scripts. There are no prebuilt ROMs, vendor firmware blobs, or stock boot images here—you pull those from your own phone.
 
-**Only SM-G9650 is in scope.** The smaller S9, Exynos models, US, Canadian and other S9+ variants are untested and unsupported. Check the exact model before doing anything in recovery.
+> **Heads-up:** Only tested on my SM-G9650 Rev14 (China/HK Snapdragon 845). Exynos S9+, smaller S9, and US/Canadian variants are not covered. Do not flash GitHub's source ZIP or a raw kernel `Image` in TWRP, and back up your data before touching partitions—a fresh install replaces `userdata` and `boot`.
 
-## What worked on the reference phone
+## Hardware status
 
-| Area | Observed with Linux 7.4.0+s9 build 11 |
-| --- | --- |
-| Display and input | 1440 × 2960 at 60 Hz, touch, vibration, Adreno 630 Vulkan |
-| Connectivity | 5 GHz Wi-Fi and SSH. No cellular support in this preview. |
-| Audio | Both speakers and 3.5 mm headphones. Select the output manually. |
-| Power | Wired and Qi charging. Charge thresholds depend on a separate userspace service. |
-| Desktop | Mobile Firefox, Chinese input, manual rotation |
-| Optional workloads | Docker and Droidloom ran together on the configured reference system. Neither is bundled. |
+Tested on SM-G9650 Rev14 running `7.4.0+s9` (based on [linux-perpetua](https://github.com/denialwm/linux-perpetua/tree/bdc940b883a5bd2cdf11ffcbb0ca7bb5fea84801)):
 
-Bluetooth is disabled after UART freezes. Cameras and automatic rotation are unavailable. Automatic screen blanking was turned off to avoid severe slowdowns after wake. The reference boot arguments disable KASLR. Treat this as development hardware and keep a separate phone for calls.
+| Component | Status | Notes |
+| --- | --- | --- |
+| Display & touch | Working | 1440×2960 @ 60 Hz, touch, vibration, Adreno 630 Vulkan/Mesa |
+| Desktop & IME | Working | Denial Mobile 0.7.14 auto-starts on `tty1`, Simplified Chinese locale/fonts, source-patched `fcitx5` Pinyin |
+| USB console | Working | ConfigFS CDC-ACM serial login (`115200 8N1`, works out of the box on Windows `usbser.sys`) |
+| Wi-Fi | Working | 5 GHz Wi-Fi via `brcmfmac` + NetworkManager |
+| Audio | Working | Stereo speakers (MAX98512) and 3.5 mm jack (switch output manually) |
+| Charging | Working | Wired and Qi wireless charging |
+| Bluetooth | Disabled | Causes UART lockups right now, masked in systemd |
+| Cellular / Camera / Auto-rotate | Not working | No modem/RIL, camera, or sensor rotation yet |
 
-## Build the kernel
+A couple of quirks worth knowing: DPMS idle blanking is disabled by default because waking the panel can tank frame rate, and the boot cmdline currently keeps `nokaslr`. On my older 0.7.12 setup, Docker and Droidloom (Android app container) also ran fine alongside the desktop, though the clean builder here intentionally keeps the base image minimal.
 
-Use a Linux filesystem with Git, Make, Bash, Clang/LLVM and LLD (reference Clang 21.1.8), a host C toolchain, flex, bison, bc, Perl, Python 3, OpenSSL and ELF development headers, pahole, kmod, zstd and dtc. The destination must be new. Run from this checkout.
+## Repo layout
+
+- `port.patch`, `overlay/`, `kernel.config`, `build.sh` — kernel port (board DTS, MAX98512 codec driver, Wi-Fi/audio/charging fixes)
+- `tools/` — Ubuntu 24.04 ARM64 rootfs builder, `fcitx5` Wayland IM patch script, boot/initramfs packer, USB serial gadget setup, and TWRP USB RAM installer
+- `recovery/`, `make_check.py`, `tests/` — read-only TWRP layout checker, flash runner, and offline tests
+
+## Building the kernel
+
+Run on a native Linux filesystem (or WSL2 ext4, not `/mnt/c`) with Git, Make, Clang/LLVM + LLD (built with Clang 21.1.8), flex, bison, bc, Perl, Python 3, OpenSSL/libelf headers, pahole, kmod, zstd, and dtc:
 
 ```sh
 JOBS=4 bash build.sh "$HOME/s9plus-build-01"
 ```
 
-The script checks out [the pinned commit](https://github.com/denialwm/linux-perpetua/commit/bdc940b883a5bd2cdf11ffcbb0ca7bb5fea84801), applies [11 file changes](port.patch), copies [the new board and codec files](overlay/) and uses [the full configuration](kernel.config). Under the destination, look for `build/arch/arm64/boot/Image`, the board DTB under `build/arch/arm64/boot/dts/qcom/` and modules in `build/stage/lib/modules/`. Confirm the kernel release matches the module directory. The small device fragment is supplementary.
+The target directory must not exist yet. `build.sh` checks out the pinned `linux-perpetua` commit, applies `port.patch`, copies `overlay/`, and builds with `kernel.config`. Outputs land in `build/arch/arm64/boot/` (`Image` + `sdm845-samsung-star2qltechn.dtb`) and `build/stage/lib/modules/`.
 
-**Do not flash Image or the DTB.** A bootable installation also needs compatible boot packaging, an initramfs, a clean root filesystem, device firmware and userspace configuration. The patch was replayed against the baseline and compared with the build tree. A clean archive-based kernel rebuild completed. See [the private build guide](BUILD-RELEASE.md) for the Denial 0.7.14 desktop builder (with auto-started touchscreen session, Windows-compatible USB CDC-ACM serial console, Simplified Chinese locale/fonts and source-patched `fcitx5` Pinyin OSK integration) and hardware test gates. A [fresh SM-G9650 installation](TWRP-CHECK.md) passed write verification, first-boot Denial launch, USB serial login and Chinese input checks on one Rev14 handset; TWRP UI flashing and multi-device qualification remain pending.
+To assemble a complete local rootfs, `boot.img`, and flashable package using your own extracted stock boot template and firmware, see [BUILD-RELEASE.md](BUILD-RELEASE.md) and [USB-INSTALL.md](USB-INSTALL.md).
 
-## Recovery checker for developers
+## Read-only TWRP checker
 
-Run `python3 make_check.py` to produce `star2qltechn-CHECK-ONLY.zip` and its SHA-256. Inspect [the script](recovery/update-binary) first. On an already prepared test device with a working backup and compatible TWRP, select **Install → CHECK-ONLY ZIP**. Do not wipe or format anything. The script expects /sbin/sh, getprop, readlink and sysfs. It only compares recovery properties, partition links and sector counts, and reports recovery and bootloader versions. Recovery builds may report generic properties and fail the check. Stop on a mismatch. Never edit assertions to force a pass.
+If you have an SM-G9650 with TWRP and just want to inspect partition layout without modifying anything:
 
-A pass confirms only the expected names and nonzero sizes. It cannot validate firmware, data backups, bootloader state or install safety. The checker script also ran through ADB on [one TWRP device](TWRP-CHECK.md). ZIP installation via the recovery UI remains untested.
+```sh
+python3 make_check.py
+```
 
-## Reports and credits
+This generates `star2qltechn-CHECK-ONLY.zip` (see [recovery/update-binary](recovery/update-binary)). It only checks model/device properties, `by-name` symlinks, and partition sector counts—it never mounts or writes anything. So far I've run it through ADB in TWRP 3.7.0_9-0; flashing directly from the TWRP touchscreen UI is still untested (see [TWRP-CHECK.md](TWRP-CHECK.md)).
 
-Include model, recovery version, kernel release, steps, expected result and the first relevant error. Redact serial numbers, IMEI, MAC addresses, account details and network names. Never attach partition dumps.
+## Credits & license
 
-Thanks to Linux and linux-msm contributors, [linux-perpetua](https://github.com/denialwm/linux-perpetua), [Denial](https://github.com/denialwm/denial), Team Win and the mobile Linux community. Independent project with no vendor or upstream endorsement.
+Built on top of Linux, linux-msm, [linux-perpetua](https://github.com/denialwm/linux-perpetua), [Denial](https://github.com/denialwm/denial), and TWRP.
 
-Kernel changes and original tooling here are distributed under [GPL-2.0-only](LICENSE). Preserve applicable file notices and upstream exceptions. No vendor firmware, stock images, GApps or personal filesystem is included.
+Kernel patches and original scripts in this repository are licensed under [GPL-2.0-only](LICENSE). No proprietary firmware, stock Android images, or GApps are included.
