@@ -40,9 +40,11 @@ python3 make_check.py
 
 ## 首次使用的设计
 
-设备树设置 USB peripheral。当前方案使用 USB ACM 串口登录，用户名 mobile，初始密码为本次生成的独立文件内容，首次登录须修改。串口终端使用 115200 8N1。登录后执行 `sudo systemctl start s9-desktop` 启动手机上的触控桌面。未默认开启免密登录、SSH 或网络救援。真机登录和图形会话仍待测试。
+设备树设置 USB peripheral。系统在 initramfs 与系统阶段通过 USB 2.0 IAD 复合设备描述符暴露 CDC-ACM 串口登录（`VID 0x1d6b / PID 0x0104`，序列号 `s9linux-acm`，Windows 原生 `usbser.sys` 免驱枚举），波特率 115200 8N1。默认用户为 `mobile`，默认初始密码为 `s9-denial-love`（可在执行 `tools/assemble.sh` 前通过环境变量 `S9_INITIAL_PASSWORD` 覆盖，并同时写入输出密码文件；不再强制首次修改密码，方便首次直接拉起图形会话，联网后建议自行使用 `passwd` 修改）。未默认开启 SSH 或免认证救援终端。
 
-本版包含基本桌面、NetworkManager、Mesa、PipeWire、音频配置及内核驱动，未捆绑 Docker、Droidloom、GApps、Firefox、定制中文输入法或参考机的充电阈值服务。启动参数仍有 nokaslr。不要把参考机的验证范围套用到新镜像。
+首次开机由 `s9-desktop.service` 在 `tty1` 自动启动 Denial Mobile 0.7.14 触控桌面。根文件系统预配置简体中文区域（`zh_CN.UTF-8`）、`Asia/Shanghai` 时区、`Noto CJK SC` 中文字体族，以及基于 Ubuntu 24.04 官方 `fcitx5` 源码在构建期通过 [tools/patch_fcitx5_waylandim.sh](tools/patch_fcitx5_waylandim.sh) 现场修补编译的 `libwaylandim.so`（保持 Denial 默认 `automation.protocols=false` 限制的同时完成 `fcitx5` 拼音与 Denial 屏幕键盘桥接），由用户级 `fcitx5.service` 随图形会话自动拉起。
+
+本版包含基本桌面、中文环境与拼音输入法、NetworkManager、Mesa、PipeWire、音频配置及内核驱动，未捆绑 Docker、Droidloom、GApps、Firefox 或参考机的充电阈值服务。启动参数仍有 `nokaslr`。请以[实机验证记录](TWRP-CHECK.md)为准，不要把旧参考机的扩展软件范围套用到干净镜像。
 
 ## 真机验证前的停止条件
 
