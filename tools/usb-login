@@ -7,7 +7,9 @@ cd s9login
 [ -z "$(cat UDC)" ] || exit 0
 echo 0x1d6b > idVendor
 echo 0x0104 > idProduct
+echo 0x02 > bDeviceClass
 mkdir -p strings/0x409 configs/c.1/strings/0x409 functions/acm.usb0
+echo s9linux-acm > strings/0x409/serialnumber
 echo Linux > strings/0x409/manufacturer
 echo S9-Linux > strings/0x409/product
 echo 'Authenticated serial login' > configs/c.1/strings/0x409/configuration

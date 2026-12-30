@@ -1,21 +1,39 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 export PATH=/bin
-halt_boot() {
-    echo "SM-G9650: Linux root unavailable. Restart in recovery." >/dev/console
-    while :; do sleep 60; done
+report() {
+    echo "S9 Linux: $*" > /dev/console 2>/dev/null || :
+    echo "<5>S9 Linux: $*" > /dev/kmsg 2>/dev/null || :
 }
-mount -t devtmpfs devtmpfs /dev || halt_boot
-mount -t proc proc /proc || halt_boot
-mount -t sysfs sysfs /sys || halt_boot
+halt_boot() {
+    while :; do
+        report "Stopped at $1. Restart in recovery."
+        if [ -c /dev/ttyGS0 ]; then
+            echo "S9 Linux: stopped at $1. Restart in recovery." > /dev/ttyGS0
+        fi
+        sleep 15
+    done
+}
+mount -t proc proc /proc || halt_boot proc
+mount -t sysfs sysfs /sys || halt_boot sysfs
+[ -c /dev/null ] || mount -t devtmpfs devtmpfs /dev || halt_boot devtmpfs
+exec </dev/console >/dev/console 2>&1
+report "Starting initramfs"
+mount -t configfs configfs /sys/kernel/config || report "configfs mount unavailable"
 for i in 1 2 3 4 5 6 7 8 9 10; do
-    [ -b /dev/sda29 ] && break
+    udc_ready=no
+    for u in /sys/class/udc/*; do [ ! -e "$u" ] || udc_ready=yes; done
+    [ -b /dev/sda29 ] && [ "$udc_ready" = yes ] && break
     sleep 1
 done
-grep -qi '^PARTNAME=userdata$' /sys/class/block/sda29/uevent || halt_boot
-blkid /dev/sda29 | grep -q 'LABEL="s9linux"' || halt_boot
-mount -t ext4 -o rw,noatime /dev/sda29 /newroot || halt_boot
-[ -f /newroot/etc/denial-boot-ready ] && [ -x /newroot/usr/lib/systemd/systemd ] || halt_boot
-[ -d "/newroot/usr/lib/modules/$(uname -r)" ] || halt_boot
-for p in proc sys dev; do mount --move "/$p" "/newroot/$p" || halt_boot; done
+/bin/sh /usb-login || report "USB will be retried by systemd"
+[ -b /dev/sda29 ] || halt_boot UFS
+grep -qi '^PARTNAME=userdata$' /sys/class/block/sda29/uevent || halt_boot userdata-name
+blkid /dev/sda29 | grep -q 'LABEL="s9linux"' || halt_boot filesystem-label
+mount -t ext4 -o rw,noatime /dev/sda29 /newroot || halt_boot ext4
+[ -f /newroot/etc/denial-boot-ready ] || halt_boot root-marker
+[ -x /newroot/usr/lib/systemd/systemd ] || halt_boot systemd
+[ -d "/newroot/usr/lib/modules/$(uname -r)" ] || halt_boot kernel-modules
+report "Starting systemd"
+for p in sys proc dev; do mount -o move "/$p" "/newroot/$p" || halt_boot "move-$p"; done
 exec switch_root /newroot /sbin/init
