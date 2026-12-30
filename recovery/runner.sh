@@ -15,7 +15,7 @@ say "S9+ Linux $mode | SM-G9650 | experimental"
 [ "$(getprop ro.product.device)" = star2qltechn ] || fail "codename"
 [ "$(getprop ro.bootloader)" = "$loader" ] || fail "bootloader"
 [ "$(getprop ro.twrp.version)" = "$twrp" ] || fail "recovery"
-grep -Eq '(^| )androidboot.em.model=SM-G9650( |$)' /proc/cmdline || fail "hardware evidence"
+grep -Eq '(^| )androidboot[.]em[.]model=SM-G9650( |$)' /proc/cmdline || fail "hardware evidence"
 [ "$(cat /sys/class/power_supply/battery/capacity)" -ge 60 ] || fail "battery below 60%"
 case "$zip" in /external_sd/*.zip) ;; *) fail "use external SD";; esac
 [ "$(readlink -f "$zip")" = "$zip" ] || fail "noncanonical path"
@@ -29,7 +29,7 @@ data=/dev/block/sda29
 layout() {
     node=$1
     found=no
-    for d in /dev/block/by-name /dev/block/bootdevice/by-name /dev/block/platform/*/by-name; do
+    for d in /dev/block/by-name /dev/block/bootdevice/by-name /dev/block/platform/*/by-name /dev/block/platform/*/*/by-name; do
         for label in "$2" "$3"; do
             [ -L "$d/$label" ] || continue
             [ "$(readlink -f "$d/$label")" = "$node" ] || fail "ambiguous label"

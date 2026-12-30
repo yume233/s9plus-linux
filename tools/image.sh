@@ -79,5 +79,6 @@ find var/lib/apt/lists -type f -delete
 find var/log -type f -exec truncate -s0 {} +
 dpkg-query --admindir="$r/var/lib/dpkg" -W > "$out/packages.tsv"
 truncate -s 3072M "$out/root.ext4"
-mkfs.ext4 -q -F -L s9linux -d "$r" "$out/root.ext4"
+# TWRP 3.7.0_9-0 ships e2fsprogs 1.43.3. Avoid newer host defaults.
+mkfs.ext4 -q -F -O ^orphan_file,^metadata_csum_seed -L s9linux -d "$r" "$out/root.ext4"
 e2fsck -fn "$out/root.ext4"

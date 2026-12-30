@@ -61,6 +61,11 @@ def make(out, boot, directory, root=None, device=None):
         with root.open("rb") as f:
             f.seek(1024+56)
             checked(f.read(2) == b"\x53\xef", "ext4 magic")
+            if device:
+                f.seek(1024+92)
+                compat = int.from_bytes(f.read(4), "little")
+                incompat = int.from_bytes(f.read(4), "little")
+                checked(not (compat & 0x1000 or incompat & 0x2000), "Rebuild ext4 for legacy TWRP")
             f.seek(1024+120)
             checked(f.read(16).rstrip(b"\0") == b"s9linux", "filesystem label")
     dest = out / (("LAB-LOCKED-" if not device else "PRIVATE-") + mode + ".zip")

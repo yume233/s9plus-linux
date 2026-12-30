@@ -13,7 +13,7 @@ device=$(getprop ro.product.device) || stop "device unknown"
 [ "$device" = star2qltechn ] || stop "Expected star2qltechn"
 check_label() {
   seen=0
-  for dir in /dev/block/by-name /dev/block/bootdevice/by-name /dev/block/platform/*/by-name; do
+  for dir in /dev/block/by-name /dev/block/bootdevice/by-name /dev/block/platform/*/by-name /dev/block/platform/*/*/by-name; do
     for label in "$1" "$2"; do
       link="$dir/$label"
       [ -L "$link" ] || continue
@@ -32,9 +32,16 @@ check_label boot BOOT sda20
 check_label userdata USERDATA sda29
 ui "Bootloader: $(getprop ro.bootloader)" "$fd"
 ui "TWRP: $(getprop ro.twrp.version)" "$fd"
-if grep -Eq '(^| )androidboot.em.model=SM-G9650( |$)' /proc/cmdline; then
+if grep -Eq '(^| )androidboot[.]em[.]model=SM-G9650( |$)' /proc/cmdline; then
   ui "Kernel model matches SM-G9650" "$fd"
 else
   ui "Kernel model unavailable or mismatched. Installer will stop." "$fd"
+fi
+dev=$(cat /sys/class/block/sda29/dev) || stop "userdata mount check"
+if grep -q " $dev " /proc/self/mountinfo; then
+  ui "BLOCKED: userdata is mounted." "$fd"
+fi
+if ! grep -Eq '^/dev/block/mmcblk[0-9]+p[0-9]+ /external_sd (exfat|vfat|ext4|fuseblk) ' /proc/mounts; then
+  ui "BLOCKED: external SD not mounted at /external_sd." "$fd"
 fi
 ui "Layout matches this prototype. No OS installed. Safety not certified." "$fd"

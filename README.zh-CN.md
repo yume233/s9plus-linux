@@ -36,7 +36,7 @@ JOBS=4 bash build.sh "$HOME/s9plus-build-01"
 
 执行 `python3 make_check.py` 生成 ZIP 并显示 SHA-256。先阅读[检查脚本](recovery/update-binary)。仅供已经有可用 TWRP 和备份的开发机测试。在 TWRP 的 Install 中选择 CHECK-ONLY 包，无需清除或格式化。脚本依赖 /sbin/sh、getprop、readlink 和 sysfs。
 
-它只比对型号、代号、分区链接和非零容量，另显示 Recovery 及 bootloader 版本，无法证明可以安全安装。部分 Recovery 可能返回通用型号。遇到不匹配请停止并记录，不要绕过检测。当前只做过模拟测试。
+它只比对型号、代号、分区链接和非零容量，另显示 Recovery 及 bootloader 版本，无法证明可以安全安装。部分 Recovery 可能返回通用型号。遇到不匹配请停止并记录，不要绕过检测。检查脚本已通过 ADB 在[实机 TWRP 环境](TWRP-CHECK.md)运行，未验证界面刷包。
 
 ## 反馈与许可
 

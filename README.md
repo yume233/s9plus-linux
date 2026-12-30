@@ -37,7 +37,7 @@ The script checks out [the pinned commit](https://github.com/denialwm/linux-perp
 
 Run `python3 make_check.py` to produce `star2qltechn-CHECK-ONLY.zip` and its SHA-256. Inspect [the script](recovery/update-binary) first. On an already prepared test device with a working backup and compatible TWRP, select **Install → CHECK-ONLY ZIP**. Do not wipe or format anything. The script expects /sbin/sh, getprop, readlink and sysfs. It only compares recovery properties, partition links and sector counts, and reports recovery and bootloader versions. Recovery builds may report generic properties and fail the check. Stop on a mismatch. Never edit assertions to force a pass.
 
-A pass confirms only the expected names and nonzero sizes. It cannot validate firmware, data backups, bootloader state or install safety. Tested with simulated inputs only.
+A pass confirms only the expected names and nonzero sizes. It cannot validate firmware, data backups, bootloader state or install safety. The checker script also ran through ADB on [one TWRP device](TWRP-CHECK.md). ZIP installation via the recovery UI remains untested.
 
 ## Reports and credits
 
