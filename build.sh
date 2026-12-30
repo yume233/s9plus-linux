@@ -4,6 +4,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 base=bdc940b883a5bd2cdf11ffcbb0ca7bb5fea84801
 work=${1:?Pass a new, unused build directory on a Linux filesystem}
+export KBUILD_BUILD_USER=s9linux KBUILD_BUILD_HOST=builder
 mkdir -- "$work"
 cd "$work"
 out="$PWD/build"

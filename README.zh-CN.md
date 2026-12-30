@@ -2,7 +2,7 @@
 
 [English](README.md) · [安装包设计](INSTALLER.md) · [内核基线](https://github.com/denialwm/linux-perpetua/tree/bdc940b883a5bd2cdf11ffcbb0ca7bb5fea84801)
 
-**当前为源码开发预览。没有可直接刷入的系统包。** GitHub 的源码 ZIP 不能刷机，CHECK-ONLY 包仅检查布局。
+**当前为源码和本地构建工具开发预览。没有可直接刷入的系统包。** GitHub 的源码 ZIP 不能刷机，CHECK-ONLY 包仅检查布局。
 
 这套移植让三星 Galaxy S9+ 直接运行 ARM64 Linux。参考机为 SM-G9650 Rev14（骁龙 845，设备代号 `star2qltechn`），运行 Ubuntu 24.04 和 Denial Mobile 0.7.12。Android 应用通过独立的 Droidloom 容器运行。
 
@@ -30,13 +30,13 @@ JOBS=4 bash build.sh "$HOME/s9plus-build-01"
 
 脚本固定上游提交，应用 [补丁](port.patch)，复制 [新增源码](overlay/)，使用 [完整配置](kernel.config) 构建。输出位于目标目录的 `build/arch/arm64/boot/` 与 `build/stage/lib/modules/`。请核对模块目录与内核版本。设备配置片段仅供参考。
 
-**禁止把 Image、DTB 或源码压缩包直接刷进手机。** 还需要启动封装、initramfs、干净根文件系统、本机固件和用户态配置。补丁已回放比对，独立全量重编与全新安装尚未完成。
+**禁止把 Image、DTB 或源码压缩包直接刷进手机。** 还需要启动封装、initramfs、干净根文件系统、本机固件和用户态配置。补丁已回放比对，已从基准源码归档全量重编。另见[本地构建手册](BUILD-RELEASE.md)。新构建使用 Denial 0.7.14，尚未在手机上安装验证。
 
 ## 只读检查包
 
 执行 `python3 make_check.py` 生成 ZIP 并显示 SHA-256。先阅读[检查脚本](recovery/update-binary)。仅供已经有可用 TWRP 和备份的开发机测试。在 TWRP 的 Install 中选择 CHECK-ONLY 包，无需清除或格式化。脚本依赖 /sbin/sh、getprop、readlink 和 sysfs。
 
-它只比对型号、代号、分区链接和非零容量，无法证明可以安全安装。部分 Recovery 可能返回通用型号。遇到不匹配请停止并记录，不要绕过检测。当前只做过模拟测试。
+它只比对型号、代号、分区链接和非零容量，另显示 Recovery 及 bootloader 版本，无法证明可以安全安装。部分 Recovery 可能返回通用型号。遇到不匹配请停止并记录，不要绕过检测。当前只做过模拟测试。
 
 ## 反馈与许可
 

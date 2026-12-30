@@ -1,6 +1,6 @@
 # Recovery installer design · proposed, untested
 
-Only CHECK-ONLY exists today. Do not use the development boot image as a public release. The reference system mounts an ext4 root on userdata and checks for /etc/denial-boot-ready and /sbin/init. A boot image alone cannot convert Android into Linux.
+The checker and [private builder](BUILD-RELEASE.md) are available. INSTALL and UPDATE default to lab archives that refuse device access. Signing and real-device qualification remain pending. Do not use the development boot image as a public release. The reference system mounts an ext4 root on userdata and checks for /etc/denial-boot-ready and /sbin/init. A boot image alone cannot convert Android into Linux.
 
 | Package | Audience | Intended changes |
 | --- | --- | --- |

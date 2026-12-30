@@ -30,4 +30,11 @@ check_label() {
 }
 check_label boot BOOT sda20
 check_label userdata USERDATA sda29
+ui "Bootloader: $(getprop ro.bootloader)" "$fd"
+ui "TWRP: $(getprop ro.twrp.version)" "$fd"
+if grep -Eq '(^| )androidboot.em.model=SM-G9650( |$)' /proc/cmdline; then
+  ui "Kernel model matches SM-G9650" "$fd"
+else
+  ui "Kernel model unavailable or mismatched. Installer will stop." "$fd"
+fi
 ui "Layout matches this prototype. No OS installed. Safety not certified." "$fd"

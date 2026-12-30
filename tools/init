@@ -1,0 +1,21 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+export PATH=/bin
+halt_boot() {
+    echo "SM-G9650: Linux root unavailable. Restart in recovery." >/dev/console
+    while :; do sleep 60; done
+}
+mount -t devtmpfs devtmpfs /dev || halt_boot
+mount -t proc proc /proc || halt_boot
+mount -t sysfs sysfs /sys || halt_boot
+for i in 1 2 3 4 5 6 7 8 9 10; do
+    [ -b /dev/sda29 ] && break
+    sleep 1
+done
+grep -qi '^PARTNAME=userdata$' /sys/class/block/sda29/uevent || halt_boot
+blkid /dev/sda29 | grep -q 'LABEL="s9linux"' || halt_boot
+mount -t ext4 -o rw,noatime /dev/sda29 /newroot || halt_boot
+[ -f /newroot/etc/denial-boot-ready ] && [ -x /newroot/usr/lib/systemd/systemd ] || halt_boot
+[ -d "/newroot/usr/lib/modules/$(uname -r)" ] || halt_boot
+for p in proc sys dev; do mount --move "/$p" "/newroot/$p" || halt_boot; done
+exec switch_root /newroot /sbin/init

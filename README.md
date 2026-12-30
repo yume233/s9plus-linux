@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Installer design](INSTALLER.md) · [Upstream kernel](https://github.com/denialwm/linux-perpetua/tree/bdc940b883a5bd2cdf11ffcbb0ca7bb5fea84801)
 
-**Developer preview · Kernel source and a recovery layout checker only.** There is no public OS installer yet. Neither the GitHub source ZIP nor the checker installs Linux.
+**Developer preview · Kernel, private image builder and recovery tooling.** There is no public OS installer yet. Neither the GitHub source ZIP nor the checker installs Linux.
 
 This community port boots Linux natively on the Snapdragon 845 Galaxy S9+ (`star2qltechn`). On one SM-G9650 Rev14, the reference system ran Ubuntu 24.04 ARM64 with [Denial](https://github.com/denialwm/denial) Mobile 0.7.12. The kernel ran on the phone itself. Android apps ran separately inside Droidloom.
 
@@ -31,11 +31,11 @@ JOBS=4 bash build.sh "$HOME/s9plus-build-01"
 
 The script checks out [the pinned commit](https://github.com/denialwm/linux-perpetua/commit/bdc940b883a5bd2cdf11ffcbb0ca7bb5fea84801), applies [11 file changes](port.patch), copies [the new board and codec files](overlay/) and uses [the full configuration](kernel.config). Under the destination, look for `build/arch/arm64/boot/Image`, the board DTB under `build/arch/arm64/boot/dts/qcom/` and modules in `build/stage/lib/modules/`. Confirm the kernel release matches the module directory. The small device fragment is supplementary.
 
-**Do not flash Image or the DTB.** A bootable installation also needs compatible boot packaging, an initramfs, a clean root filesystem, device firmware and userspace configuration. The patch was replayed against the baseline and compared with the build tree. A clean rebuild and installation from this repository are pending.
+**Do not flash Image or the DTB.** A bootable installation also needs compatible boot packaging, an initramfs, a clean root filesystem, device firmware and userspace configuration. The patch was replayed against the baseline and compared with the build tree. A clean archive-based kernel rebuild completed. See [the private build guide](BUILD-RELEASE.md) for the 0.7.14 desktop candidate and hardware test gates. No new image has been boot-tested.
 
 ## Recovery checker for developers
 
-Run `python3 make_check.py` to produce `star2qltechn-CHECK-ONLY.zip` and its SHA-256. Inspect [the script](recovery/update-binary) first. On an already prepared test device with a working backup and compatible TWRP, select **Install → CHECK-ONLY ZIP**. Do not wipe or format anything. The script expects /sbin/sh, getprop, readlink and sysfs. It only compares recovery properties, partition links and sector counts. Recovery builds may report generic properties and fail the check. Stop on a mismatch. Never edit assertions to force a pass.
+Run `python3 make_check.py` to produce `star2qltechn-CHECK-ONLY.zip` and its SHA-256. Inspect [the script](recovery/update-binary) first. On an already prepared test device with a working backup and compatible TWRP, select **Install → CHECK-ONLY ZIP**. Do not wipe or format anything. The script expects /sbin/sh, getprop, readlink and sysfs. It only compares recovery properties, partition links and sector counts, and reports recovery and bootloader versions. Recovery builds may report generic properties and fail the check. Stop on a mismatch. Never edit assertions to force a pass.
 
 A pass confirms only the expected names and nonzero sizes. It cannot validate firmware, data backups, bootloader state or install safety. Tested with simulated inputs only.
 
