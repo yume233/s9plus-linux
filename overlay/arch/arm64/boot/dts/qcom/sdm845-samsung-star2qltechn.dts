@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * SDM845 Samsung Galaxy S9+ (SM-G9650 / star2qltechn) device tree.
+ * Clean production DTS: AMP3 dual MAX98512 speakers, WCD934x 3.5mm headphones,
+ * PCIe0 BCM4361 Wi-Fi, nokaslr for reliable UEFI boot, onboard BT disabled.
+ */
+
+#include "sdm845-samsung-starqltechn.dts"
+
+/ {
+	model = "Samsung Galaxy S9+ SM-G9650";
+	compatible = "samsung,star2qltechn", "qcom,sdm845";
+
+	chosen {
+		bootargs = "rdinit=/init console=tty0 panic=0 clk_ignore_unused pd_ignore_unused nokaslr fbcon=font:TER16x32";
+
+		fdt-handoff {
+			stock-compatible = "qcom,sdm845-mtp", "qcom,sdm845";
+			stock-bootargs = "androidboot.em.model=SM-G9650";
+			keep-initrd;
+		};
+	};
+
+	vreg_wlan_en: wlan-en-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "wl_reg_on";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpio = <&tlmm 99 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <150000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&wlan_en_default>;
+	};
+
+	i2c-max98512 {
+		compatible = "i2c-gpio";
+		sda-gpios = <&tlmm 62 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		scl-gpios = <&tlmm 63 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		i2c-gpio,delay-us = <2>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&max98512_i2c_default>;
+
+		max98512: audio-codec@39 {
+			compatible = "maxim,max98512";
+			reg = <0x39>;
+			maxim,sub-reg = <0x3a>;
+			#sound-dai-cells = <1>;
+		};
+	};
+};
+
+&battery {
+	charge-full-design-microamp-hours = <3500000>;
+};
+
+&sound {
+	speaker-dai-link {
+		link-name = "Speaker Playback";
+
+		cpu {
+			sound-dai = <&q6afedai QUATERNARY_MI2S_RX>;
+		};
+
+		platform {
+			sound-dai = <&q6routing>;
+		};
+
+		codec {
+			sound-dai = <&max98512 0>;
+		};
+	};
+};
+
+&pcie0 {
+	status = "okay";
+	vddpe-3v3-supply = <&vreg_wlan_en>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&pcie0_default_state>;
+};
+
+&pcie0_phy {
+	status = "okay";
+	vdda-phy-supply = <&vreg_l1a_0p875>;
+	vdda-pll-supply = <&vreg_l26a_1p2>;
+};
+
+&pcie0_port0 {
+	reset-gpios = <&tlmm 35 GPIO_ACTIVE_LOW>;
+	wake-gpios = <&tlmm 37 GPIO_ACTIVE_LOW>;
+};
+
+&qupv3_id_0 {
+	status = "okay";
+};
+
+/* Onboard BCM4361 UART6 Bluetooth intentionally disabled */
+&uart6 {
+	status = "disabled";
+};
+
+&tlmm {
+	max98512_i2c_default: max98512-i2c-default-state {
+		pins = "gpio62", "gpio63";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	wlan_en_default: wlan-en-default-state {
+		pins = "gpio99";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-down;
+	};
+
+	pcie0_default_state: pcie0-default-state {
+		clkreq-pins {
+			pins = "gpio36";
+			function = "pci_e0";
+			bias-pull-up;
+		};
+
+		reset-n-pins {
+			pins = "gpio35";
+			function = "gpio";
+			drive-strength = <2>;
+			output-low;
+			bias-pull-down;
+		};
+
+		wake-n-pins {
+			pins = "gpio37";
+			function = "gpio";
+			drive-strength = <2>;
+			bias-pull-up;
+		};
+	};
+};

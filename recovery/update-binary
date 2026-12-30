@@ -1,0 +1,33 @@
+#!/sbin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# No mounts, partition reads, writes, reboots or network requests.
+set -eu
+case "${2:-}" in ''|*[!0-9]*) exit 1;; esac
+ui() { printf 'ui_print %s\nui_print\n' "$1" >"/proc/self/fd/$2"; }
+fd=$2
+stop() { ui "STOP: $1. No partitions modified." "$fd"; exit 1; }
+ui "S9+ Linux | inspection only | NO INSTALL" "$fd"
+model=$(getprop ro.product.model) || stop "getprop unavailable"
+device=$(getprop ro.product.device) || stop "device unknown"
+[ "$model" = SM-G9650 ] || stop "Expected SM-G9650"
+[ "$device" = star2qltechn ] || stop "Expected star2qltechn"
+check_label() {
+  seen=0
+  for dir in /dev/block/by-name /dev/block/bootdevice/by-name /dev/block/platform/*/by-name; do
+    for label in "$1" "$2"; do
+      link="$dir/$label"
+      [ -L "$link" ] || continue
+      actual=$(readlink -f "$link") || stop "$1 link unresolved"
+      [ "$actual" = "/dev/block/$3" ] && [ -b "$actual" ] || stop "$1 layout mismatch"
+      seen=1
+    done
+  done
+  [ "$seen" = 1 ] || stop "$1 label missing"
+  sectors=$(cat "/sys/class/block/$3/size") || stop "$1 size unavailable"
+  case "$sectors" in ''|*[!0-9]*) stop "Bad sector count";; esac
+  [ "$sectors" -gt 0 ] || stop "Empty partition"
+  ui "$1 -> $3 ($sectors sectors)" "$fd"
+}
+check_label boot BOOT sda20
+check_label userdata USERDATA sda29
+ui "Layout matches this prototype. No OS installed. Safety not certified." "$fd"

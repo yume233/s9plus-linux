@@ -1,0 +1,288 @@
+--- a/Documentation/devicetree/bindings/arm/qcom.yaml
++++ b/Documentation/devicetree/bindings/arm/qcom.yaml
+@@ -1011,6 +1011,7 @@
+               - qcom,sdm845-mtp
+               - shift,axolotl
+               - samsung,starqltechn
++              - samsung,star2qltechn
+               - samsung,w737
+               - sony,akari-row
+               - sony,akatsuki-row
+--- a/arch/arm64/boot/dts/qcom/Makefile
++++ b/arch/arm64/boot/dts/qcom/Makefile
+@@ -366,6 +366,7 @@
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm845-oneplus-enchilada.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm845-oneplus-fajita.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm845-samsung-starqltechn.dtb
++dtb-$(CONFIG_ARCH_QCOM)	+= sdm845-samsung-star2qltechn.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm845-sony-xperia-tama-akari.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm845-sony-xperia-tama-akatsuki.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= sdm845-sony-xperia-tama-apollo.dtb
+--- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/chip.c
++++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/chip.c
+@@ -760,6 +760,7 @@
+ 	case BRCM_CC_4364_CHIP_ID:
+ 	case CY_CC_4373_CHIP_ID:
+ 		return 0x160000;
++	case BRCM_CC_4361_CHIP_ID:
+ 	case BRCM_CC_43751_CHIP_ID:
+ 	case BRCM_CC_43752_CHIP_ID:
+ 	case BRCM_CC_4377_CHIP_ID:
+@@ -1489,6 +1490,7 @@
+ 		reg = chip->ops->read32(chip->ctx, addr);
+ 		return (reg & CC_SR_CTL0_ENABLE_MASK) != 0;
+ 	case BRCM_CC_4359_CHIP_ID:
++	case BRCM_CC_4361_CHIP_ID:
+ 	case BRCM_CC_43751_CHIP_ID:
+ 	case BRCM_CC_43752_CHIP_ID:
+ 	case CY_CC_43012_CHIP_ID:
+--- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/pcie.c
++++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/pcie.c
+@@ -59,6 +59,7 @@
+ BRCMF_FW_DEF(4358, "brcmfmac4358-pcie");
+ BRCMF_FW_DEF(4359, "brcmfmac4359-pcie");
+ BRCMF_FW_DEF(4359C, "brcmfmac4359c-pcie");
++BRCMF_FW_CLM_DEF(4361, "brcmfmac4361-pcie");
+ BRCMF_FW_CLM_DEF(4364B2, "brcmfmac4364b2-pcie");
+ BRCMF_FW_CLM_DEF(4364B3, "brcmfmac4364b3-pcie");
+ BRCMF_FW_DEF(4365B, "brcmfmac4365b-pcie");
+@@ -102,6 +103,7 @@
+ 	BRCMF_FW_ENTRY(BRCM_CC_4358_CHIP_ID, 0xFFFFFFFF, 4358),
+ 	BRCMF_FW_ENTRY(BRCM_CC_4359_CHIP_ID, 0x000001FF, 4359),
+ 	BRCMF_FW_ENTRY(BRCM_CC_4359_CHIP_ID, 0xFFFFFE00, 4359C),
++	BRCMF_FW_ENTRY(BRCM_CC_4361_CHIP_ID, 0xFFFFFFFF, 4361),
+ 	BRCMF_FW_ENTRY(BRCM_CC_4364_CHIP_ID, 0x0000000F, 4364B2), /* 3 */
+ 	BRCMF_FW_ENTRY(BRCM_CC_4364_CHIP_ID, 0xFFFFFFF0, 4364B3), /* 4 */
+ 	BRCMF_FW_ENTRY(BRCM_CC_4365_CHIP_ID, 0x0000000F, 4365B),
+@@ -3263,6 +3265,9 @@
+ 	BRCMF_PCIE_DEVICE(BRCM_PCIE_43602_2G_DEVICE_ID, WCC),
+ 	BRCMF_PCIE_DEVICE(BRCM_PCIE_43602_5G_DEVICE_ID, WCC),
+ 	BRCMF_PCIE_DEVICE(BRCM_PCIE_43602_RAW_DEVICE_ID, WCC),
++	BRCMF_PCIE_DEVICE(BRCM_PCIE_4361_DEVICE_ID, WCC),
++	BRCMF_PCIE_DEVICE(BRCM_PCIE_4361_2G_DEVICE_ID, WCC),
++	BRCMF_PCIE_DEVICE(BRCM_PCIE_4361_5G_DEVICE_ID, WCC),
+ 	BRCMF_PCIE_DEVICE(BRCM_PCIE_4364_DEVICE_ID, WCC_SEED),
+ 	BRCMF_PCIE_DEVICE(BRCM_PCIE_4365_DEVICE_ID, BCA),
+ 	BRCMF_PCIE_DEVICE(BRCM_PCIE_4365_2G_DEVICE_ID, BCA),
+--- a/drivers/net/wireless/broadcom/brcm80211/include/brcm_hw_ids.h
++++ b/drivers/net/wireless/broadcom/brcm80211/include/brcm_hw_ids.h
+@@ -46,6 +46,7 @@
+ #define BRCM_CC_4358_CHIP_ID		0x4358
+ #define BRCM_CC_4359_CHIP_ID		0x4359
+ #define BRCM_CC_43602_CHIP_ID		43602
++#define BRCM_CC_4361_CHIP_ID		0x4361
+ #define BRCM_CC_4364_CHIP_ID		0x4364
+ #define BRCM_CC_4365_CHIP_ID		0x4365
+ #define BRCM_CC_4366_CHIP_ID		0x4366
+@@ -88,6 +89,9 @@
+ #define BRCM_PCIE_43602_2G_DEVICE_ID	0x43bb
+ #define BRCM_PCIE_43602_5G_DEVICE_ID	0x43bc
+ #define BRCM_PCIE_43602_RAW_DEVICE_ID	43602
++#define BRCM_PCIE_4361_DEVICE_ID	0x441f
++#define BRCM_PCIE_4361_2G_DEVICE_ID	0x4420
++#define BRCM_PCIE_4361_5G_DEVICE_ID	0x4421
+ #define BRCM_PCIE_4364_DEVICE_ID	0x4464
+ #define BRCM_PCIE_4365_DEVICE_ID	0x43ca
+ #define BRCM_PCIE_4365_2G_DEVICE_ID	0x43cb
+--- a/drivers/power/supply/max77705_charger.c
++++ b/drivers/power/supply/max77705_charger.c
+@@ -38,6 +38,7 @@
+ 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE,
+ 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT,
+ 	POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT,
++	POWER_SUPPLY_PROP_CHARGE_BEHAVIOUR,
+ };
+ 
+ static irqreturn_t max77705_aicl_irq(int irq, void *irq_drv_data)
+@@ -132,7 +133,7 @@
+ 	if (ret < 0)
+ 		return ret;
+ 
+-	*val = !!(data & MAX77705_CHGIN_OK);
++	*val = !!(data & (MAX77705_CHGIN_OK | MAX77705_WCIN_OK));
+ 
+ 	return 0;
+ }
+@@ -415,6 +416,20 @@
+ 	case POWER_SUPPLY_PROP_VOLTAGE_MAX_DESIGN:
+ 		val->intval = chg->bat_info->voltage_max_design_uv;
+ 		break;
++	case POWER_SUPPLY_PROP_CHARGE_BEHAVIOUR: {
++		unsigned int mode = 0;
++		int ret = regmap_field_read(chg->rfield[MAX77705_MODE], &mode);
++
++		if (ret)
++			return ret;
++		if (mode & MAX77705_CHG_MASK)
++			val->intval = POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO;
++		else if (mode & MAX77705_BUCK_MASK)
++			val->intval = POWER_SUPPLY_CHARGE_BEHAVIOUR_INHIBIT_CHARGE;
++		else
++			val->intval = POWER_SUPPLY_CHARGE_BEHAVIOUR_FORCE_DISCHARGE;
++		break;
++	}
+ 	case POWER_SUPPLY_PROP_MODEL_NAME:
+ 		val->strval = max77705_charger_model;
+ 		break;
+@@ -449,6 +464,23 @@
+ 					   MAX77705_CURRENT_CHGIN_STEP,
+ 					   val->intval);
+ 		break;
++	case POWER_SUPPLY_PROP_CHARGE_BEHAVIOUR:
++		switch (val->intval) {
++		case POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO:
++			err = regmap_field_write(chg->rfield[MAX77705_MODE],
++						 MAX77705_CHG_MASK | MAX77705_BUCK_MASK);
++			break;
++		case POWER_SUPPLY_CHARGE_BEHAVIOUR_INHIBIT_CHARGE:
++			err = regmap_field_write(chg->rfield[MAX77705_MODE],
++						 MAX77705_BUCK_MASK);
++			break;
++		case POWER_SUPPLY_CHARGE_BEHAVIOUR_FORCE_DISCHARGE:
++			err = regmap_field_write(chg->rfield[MAX77705_MODE], 0);
++			break;
++		default:
++			return -EINVAL;
++		}
++		break;
+ 	default:
+ 		err = -EINVAL;
+ 	}
+@@ -462,6 +494,7 @@
+ 	switch (psp) {
+ 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
+ 	case POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT:
++	case POWER_SUPPLY_PROP_CHARGE_BEHAVIOUR:
+ 		return true;
+ 	default:
+ 		return false;
+@@ -476,6 +509,9 @@
+ 	.num_properties = ARRAY_SIZE(max77705_charger_props),
+ 	.get_property = max77705_chg_get_property,
+ 	.set_property = max77705_set_property,
++	.charge_behaviours = BIT(POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO) |
++			     BIT(POWER_SUPPLY_CHARGE_BEHAVIOUR_INHIBIT_CHARGE) |
++			     BIT(POWER_SUPPLY_CHARGE_BEHAVIOUR_FORCE_DISCHARGE),
+ };
+ 
+ static void max77705_chgin_isr_work(struct work_struct *work)
+@@ -662,6 +698,13 @@
+ 					NULL, max77705_chgin_irq,
+ 					IRQF_TRIGGER_NONE,
+ 					"chgin-irq", chg);
++	if (ret)
++		return ret;
++
++	ret = devm_request_threaded_irq(dev, regmap_irq_get_virq(irq_data, MAX77705_WCIN_I),
++					NULL, max77705_chgin_irq,
++					IRQF_TRIGGER_NONE,
++					"wcin-irq", chg);
+ 	if (ret)
+ 		return ret;
+ 
+--- a/drivers/tty/serial/qcom_geni_serial.c
++++ b/drivers/tty/serial/qcom_geni_serial.c
+@@ -234,8 +234,15 @@
+ static void qcom_geni_serial_config_port(struct uart_port *uport, int cfg_flags)
+ {
+ 	if (cfg_flags & UART_CONFIG_TYPE) {
++		int ret = qcom_geni_serial_request_port(uport);
++
++		if (ret) {
++			dev_err(uport->dev, "GENI map failed: %d\n", ret);
++			uport->membase = NULL;
++			uport->type = PORT_UNKNOWN;
++			return;
++		}
+ 		uport->type = PORT_MSM;
+-		qcom_geni_serial_request_port(uport);
+ 	}
+ }
+ 
+--- a/sound/soc/codecs/Kconfig
++++ b/sound/soc/codecs/Kconfig
+@@ -1509,6 +1509,11 @@
+ 	tristate "Maxim Integrated MAX98927 Speaker Amplifier"
+ 	depends on I2C
+ 
++config SND_SOC_MAX98512
++	tristate "Maxim Integrated MAX98512 Speaker Amplifier"
++	depends on I2C
++	select REGMAP_I2C
++
+ config SND_SOC_MAX98520
+ 	tristate "Maxim Integrated MAX98520 Speaker Amplifier"
+ 	depends on I2C
+--- a/sound/soc/codecs/Makefile
++++ b/sound/soc/codecs/Makefile
+@@ -180,6 +180,7 @@
+ snd-soc-max98925-y := max98925.o
+ snd-soc-max98926-y := max98926.o
+ snd-soc-max98927-y := max98927.o
++snd-soc-max98512-y := max98512.o
+ snd-soc-max98520-y := max98520.o
+ snd-soc-max98363-y := max98363.o
+ snd-soc-max98373-y := max98373.o
+@@ -629,6 +630,7 @@
+ obj-$(CONFIG_SND_SOC_MAX98925)	+= snd-soc-max98925.o
+ obj-$(CONFIG_SND_SOC_MAX98926)	+= snd-soc-max98926.o
+ obj-$(CONFIG_SND_SOC_MAX98927)	+= snd-soc-max98927.o
++obj-$(CONFIG_SND_SOC_MAX98512)	+= snd-soc-max98512.o
+ obj-$(CONFIG_SND_SOC_MAX98520)	+= snd-soc-max98520.o
+ obj-$(CONFIG_SND_SOC_MAX98363)	+= snd-soc-max98363.o
+ obj-$(CONFIG_SND_SOC_MAX98373)	+= snd-soc-max98373.o
+--- a/sound/soc/qcom/qdsp6/q6asm.c
++++ b/sound/soc/qcom/qdsp6/q6asm.c
+@@ -532,7 +532,10 @@
+ 
+ 	rc = __q6asm_memory_map_regions(ac, dir, period_sz, periods, 1);
+ 	if (rc < 0) {
+-		dev_err(ac->dev, "Memory_map_regions failed\n");
++		dev_err(ac->dev,
++			"Memory_map_regions failed: rc=%d dir=%u phys=%pa period=%zu count=%u bytes=%zu aligned=%zu\n",
++			rc, dir, &phys, period_sz, periods, period_sz * periods,
++			ALIGN(period_sz * periods, 4096));
+ 		q6asm_audio_client_free_buf(ac, &ac->port[dir]);
+ 	}
+ 
+--- a/sound/soc/qcom/sdm845.c
++++ b/sound/soc/qcom/sdm845.c
+@@ -373,13 +373,24 @@
+ 		break;
+ 	case QUATERNARY_MI2S_RX:
+ 		codec_dai_fmt |= SND_SOC_DAIFMT_NB_NF | SND_SOC_DAIFMT_I2S;
+-		if (++(data->quat_mi2s_clk_count) == 1) {
+-			snd_soc_dai_set_sysclk(cpu_dai,
++		if (!data->quat_mi2s_clk_count) {
++			ret = snd_soc_dai_set_sysclk(cpu_dai,
+ 				Q6AFE_LPASS_CLK_ID_QUAD_MI2S_IBIT,
+ 				MI2S_BCLK_RATE, SNDRV_PCM_STREAM_PLAYBACK);
+-		}
+-		snd_soc_dai_set_fmt(cpu_dai, fmt);
+-		snd_soc_dai_set_fmt(codec_dai, codec_dai_fmt);
++			if (ret < 0)
++				return ret;
++		}
++		ret = snd_soc_dai_set_fmt(cpu_dai, fmt);
++		if (ret >= 0)
++			ret = snd_soc_dai_set_fmt(codec_dai, codec_dai_fmt);
++		if (ret < 0) {
++			if (!data->quat_mi2s_clk_count)
++				snd_soc_dai_set_sysclk(cpu_dai,
++					Q6AFE_LPASS_CLK_ID_QUAD_MI2S_IBIT,
++					0, SNDRV_PCM_STREAM_PLAYBACK);
++			return ret;
++		}
++		data->quat_mi2s_clk_count++;
+ 		break;
+ 
+ 	case QUATERNARY_TDM_RX_0:
+@@ -543,6 +554,8 @@
+ 
+ 	rate->min = rate->max = DEFAULT_SAMPLE_RATE_48K;
+ 	channels->min = channels->max = 2;
++	if (snd_soc_rtd_to_cpu(rtd, 0)->id == QUATERNARY_MI2S_RX)
++		snd_mask_none(fmt);
+ 	snd_mask_set_format(fmt, SNDRV_PCM_FORMAT_S16_LE);
+ 
+ 	return 0;

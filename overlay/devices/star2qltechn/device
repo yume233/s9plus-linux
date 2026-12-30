@@ -1,0 +1,5 @@
+# Samsung Galaxy S9+ (SM-G9650)
+name='Samsung Galaxy S9+'
+vendor=qcom
+soc=sdm845
+boot=android-legacy
