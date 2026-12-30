@@ -10,6 +10,7 @@ Git 只跟踪源代码、文档、音频路由规则和测试。通过 git archi
 backups/boot.img                     原厂 Android v0 boot 模板，64 MiB
 backups/stock_fdt.dtb                该机实测设备树
 wsl-assets/dual-initramfs/bin/busybox 已核验的静态 ARM64 BusyBox
+firmware/perpetua_fw/audio/          adsp.mbn、adspr.jsn、adspua.jsn、regulatory.db、regulatory.db.p7s
 firmware/perpetua_fw/image/          a630_zap、slpi、ipa_fws 的 mdt 和 bXX 分段
 firmware/perpetua_fw/vendor_fw/      a630_gmu.bin、a630_sqe.fw
 firmware/perpetua_fw/wifi/           bcmdhd_sta.bin_b2、bcmdhd_clm.blob、nvram.txt_murata_r020_b2
@@ -47,6 +48,6 @@ python3 make_check.py
 
 - 先用独立 CHECK-ONLY ZIP 获取 Recovery 报告。记录型号、内核命令行型号匹配结果、TWRP 版本、bootloader、分区扇区数和外置 SD 挂载布局。缺任何一项都不启用写入。
 - 内部构建器仅在指定设备配置时才允许生成非实验包。配置字段为 loader、twrp、sectors 和 previous，最后一项为该设备当前完整 boot 分区的 SHA-256。不得猜测或照抄其他设备的值。当前没有批准的硬件配置。校验是本地完整性检查，尚未部署维护者签名验证。
-- 首刷需要离机完整数据备份、原厂恢复材料、可恢复的 TWRP、外置 SD 以及独立清空确认。系统会覆盖 userdata 和 boot，不能保留 Android 或恢复个人数据。确认文件仅用于防误触，不能替代备份。更新仅支持已标记的 Linux 根和不同的模块版本。同名 7.4.0+s9 不允许覆盖。
+- 首刷需要离机完整数据备份、原厂恢复材料、可恢复的 TWRP、外置 SD 或经过验证的 USB 内存安装路径，以及独立清空确认。系统会覆盖 userdata 和 boot，不能保留 Android 或恢复个人数据。确认文件仅用于防误触，不能替代备份。更新仅支持已标记的 Linux 根和不同的模块版本。同名 7.4.0+s9 不允许覆盖。
 - 安装器遇错停在 Recovery，无法自动恢复已覆盖的 userdata。刷回旧 boot 只恢复启动分区。必须先在备用机验证整套恢复、断电恢复和不同容量，再准备有签名的公开包。
 - 测试使用普通临时文件，覆盖载荷检查、读回、拒绝损坏载荷和恢复旧 boot。未模拟真实 UFS、分区挂载、TWRP applet 兼容性、断电、显示或调制解调器。

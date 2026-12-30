@@ -17,10 +17,20 @@ say "S9+ Linux $mode | SM-G9650 | experimental"
 [ "$(getprop ro.twrp.version)" = "$twrp" ] || fail "recovery"
 grep -Eq '(^| )androidboot[.]em[.]model=SM-G9650( |$)' /proc/cmdline || fail "hardware evidence"
 [ "$(cat /sys/class/power_supply/battery/capacity)" -ge 60 ] || fail "battery below 60%"
-case "$zip" in /external_sd/*.zip) ;; *) fail "use external SD";; esac
-[ "$(readlink -f "$zip")" = "$zip" ] || fail "noncanonical path"
-[ "$(dirname "$zip")" = /external_sd ] || fail "use SD root"
-grep -Eq '^/dev/block/mmcblk[0-9]+p[0-9]+ /external_sd (exfat|vfat|ext4|fuseblk) ' /proc/mounts || fail "SD mount"
+[ "$(readlink -f "$zip")" = "$zip" ] && [ -f "$zip" ] || fail "noncanonical path"
+storage=$(dirname "$zip")
+case "$storage" in
+    /external_sd)
+        grep -Eq '^/dev/block/mmcblk[0-9]+p[0-9]+ /external_sd (exfat|vfat|ext4|fuseblk) ' /proc/mounts || fail "SD mount"
+        ;;
+    /tmp/s9-install)
+        [ "$zip" = /tmp/s9-install/input.zip ] || fail "unexpected USB input"
+        grep -q '^tmpfs /tmp tmpfs ' /proc/mounts || fail "not RAM"
+        [ "$(df -k "$storage" | awk 'END {print $4}')" -gt 393216 ] || fail "RAM space"
+        [ "$(cat "$storage/verified-host-boot")" = "$previous" ] || fail "host backup required"
+        ;;
+    *) fail "use external SD or host installer";;
+esac
 for cmd in sha256sum cut wc tr unzip dd sync mktemp grep mount umount tar blkid e2fsck resize2fs; do
     command -v "$cmd" >/dev/null || fail "$cmd missing"
 done
@@ -47,8 +57,8 @@ layout() {
 layout "$boot" boot BOOT 131072
 layout "$data" userdata USERDATA "$sectors"
 [ "$(digest "$boot")" = "$previous" ] || fail "unexpected current boot"
-[ ! -e "/external_sd/s9-$previous.img" ] || fail "move old backup off SD"
-[ "$(cat /external_sd/s9-confirm.txt)" = "$mode $previous" ] || fail "missing explicit confirmation"
+[ ! -e "$storage/s9-$previous.img" ] || fail "preserve previous backup first"
+[ "$(cat "$storage/s9-confirm.txt")" = "$mode $previous" ] || fail "missing explicit confirmation"
 tmp=$(mktemp -d /tmp/s9.XXXXXX)
 mounted=no
 cleanup() {
@@ -90,14 +100,18 @@ if [ "$mode" = UPDATE ]; then
     umount "$tmp/root" || fail "unmount"
     mounted=no
 fi
-backup="/external_sd/s9-$previous.img"
+backup="$storage/s9-$previous.img"
 dd if="$boot" of="$backup" bs=1048576 || fail "backup"
 sync
 [ "$(digest "$backup")" = "$previous" ] || fail "boot backup"
-mv /external_sd/s9-confirm.txt "/external_sd/s9-confirm-$previous.used" || fail "confirmation"
+mv "$storage/s9-confirm.txt" "$storage/s9-confirm-$previous.used" || fail "confirmation"
+layout "$boot" boot BOOT 131072
+layout "$data" userdata USERDATA "$sectors"
+[ "$(cat /sys/class/power_supply/battery/capacity)" -ge 60 ] || fail "battery"
 phase=write
 payload
 if [ "$mode" = INSTALL-WIPES-DATA ]; then
+    say "Checking and expanding ext4"
     e2fsck -fn "$data" || fail "ext4 check"
     resize2fs "$data" || fail "grow ext4"
     e2fsck -fn "$data" || fail "resized ext4"
@@ -118,4 +132,4 @@ mounted=no
 layout "$boot" boot BOOT 131072
 [ "$(digest "$boot")" = "$previous" ] || fail "boot changed"
 block boot.img 67108864 "$newboot" 0 "$boot"
-say "Readback passed. Keep the SD backup. Reboot manually."
+say "Readback passed. Keep the off-device backup. Reboot manually."

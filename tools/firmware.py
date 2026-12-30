@@ -66,3 +66,7 @@ if __name__ == "__main__":
     for name, ext in [("bcmdhd_sta.bin_b2", "bin"), ("bcmdhd_clm.blob", "clm_blob"),
                       ("nvram.txt_murata_r020_b2", "txt")]:
         copyfile(src / "wifi" / name, dest / "brcm" / ("brcmfmac4361-pcie."+ext))
+    for name in ("adsp.mbn", "adspr.jsn", "adspua.jsn"):
+        copyfile(src / "audio" / name, board / name)
+    for name in ("regulatory.db", "regulatory.db.p7s"):
+        copyfile(src / "audio" / name, dest / name)

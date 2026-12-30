@@ -71,7 +71,8 @@ chown -R 1000:1000 home/mobile
 echo 'Use sudo systemctl start s9-desktop to start the touchscreen session.' > etc/motd
 install -Dm644 "$here/audio/HiFi.conf" usr/share/alsa/ucm2/Qualcomm/sdm845/Samsung-Galaxy-S9-HiFi.conf
 mkdir -p usr/share/alsa/ucm2/conf.d/sdm845
-printf 'Syntax 3\nSectionUseCase."HiFi" {\n File "/Qualcomm/sdm845/Samsung-Galaxy-S9-HiFi.conf"\n Comment "HiFi"\n}\n' > usr/share/alsa/ucm2/conf.d/sdm845/Samsung-Galaxy-S9.conf
+printf 'Syntax 4\nSectionUseCase."HiFi" {\n File "/Qualcomm/sdm845/Samsung-Galaxy-S9-HiFi.conf"\n Comment "HiFi"\n}\n' > usr/share/alsa/ucm2/Qualcomm/sdm845/Samsung-Galaxy-S9.conf
+ln -sf ../../Qualcomm/sdm845/Samsung-Galaxy-S9.conf "usr/share/alsa/ucm2/conf.d/sdm845/Samsung Galaxy S9.conf"
 install -Dm644 "$here/audio/52-speaker.lua" etc/wireplumber/main.lua.d/52-star2qltechn-speaker.lua
 install -Dm644 "$here/audio/51-alsa.lua" etc/wireplumber/main.lua.d/51-sdm845-alsa.lua
 echo 's9linux-v1' > etc/denial-boot-ready

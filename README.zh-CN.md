@@ -30,7 +30,7 @@ JOBS=4 bash build.sh "$HOME/s9plus-build-01"
 
 脚本固定上游提交，应用 [补丁](port.patch)，复制 [新增源码](overlay/)，使用 [完整配置](kernel.config) 构建。输出位于目标目录的 `build/arch/arm64/boot/` 与 `build/stage/lib/modules/`。请核对模块目录与内核版本。设备配置片段仅供参考。
 
-**禁止把 Image、DTB 或源码压缩包直接刷进手机。** 还需要启动封装、initramfs、干净根文件系统、本机固件和用户态配置。补丁已回放比对，已从基准源码归档全量重编。另见[本地构建手册](BUILD-RELEASE.md)。新构建使用 Denial 0.7.14，尚未在手机上安装验证。
+**禁止把 Image、DTB 或源码压缩包直接刷进手机。** 还需要启动封装、initramfs、干净根文件系统、本机固件和用户态配置。补丁已回放比对，已从基准源码归档全量重编。另见[本地构建手册](BUILD-RELEASE.md)。新构建使用 Denial 0.7.14，[真机安装](TWRP-CHECK.md)写入与回读通过，登录和桌面仍待验证。
 
 ## 只读检查包
 

@@ -31,7 +31,7 @@ JOBS=4 bash build.sh "$HOME/s9plus-build-01"
 
 The script checks out [the pinned commit](https://github.com/denialwm/linux-perpetua/commit/bdc940b883a5bd2cdf11ffcbb0ca7bb5fea84801), applies [11 file changes](port.patch), copies [the new board and codec files](overlay/) and uses [the full configuration](kernel.config). Under the destination, look for `build/arch/arm64/boot/Image`, the board DTB under `build/arch/arm64/boot/dts/qcom/` and modules in `build/stage/lib/modules/`. Confirm the kernel release matches the module directory. The small device fragment is supplementary.
 
-**Do not flash Image or the DTB.** A bootable installation also needs compatible boot packaging, an initramfs, a clean root filesystem, device firmware and userspace configuration. The patch was replayed against the baseline and compared with the build tree. A clean archive-based kernel rebuild completed. See [the private build guide](BUILD-RELEASE.md) for the 0.7.14 desktop candidate and hardware test gates. No new image has been boot-tested.
+**Do not flash Image or the DTB.** A bootable installation also needs compatible boot packaging, an initramfs, a clean root filesystem, device firmware and userspace configuration. The patch was replayed against the baseline and compared with the build tree. A clean archive-based kernel rebuild completed. See [the private build guide](BUILD-RELEASE.md) for the 0.7.14 desktop candidate and hardware test gates. A [hardware installation trial](TWRP-CHECK.md) passed write verification, but login and desktop tests remain pending.
 
 ## Recovery checker for developers
 
